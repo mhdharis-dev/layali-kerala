@@ -4,11 +4,13 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Phone, Mail, MapPin, Menu, X, Facebook, Instagram, Youtube, Calendar } from "lucide-react";
+import { Phone, Mail, MapPin, Menu, X, Facebook, Instagram, Youtube, Calendar, Globe, Loader2 } from "lucide-react";
+import { useLanguage } from "@/components/layout/LanguageContext";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
+  const { lang, translating, toggleLang, t } = useLanguage();
 
   const isCurrent = (path: string) => {
     if (path === "/" && pathname === "/") return true;
@@ -16,17 +18,22 @@ export default function Navbar() {
     return false;
   };
 
-  // Do not show public navbar in admin panel
-  if (pathname?.startsWith("/admin")) {
+  // Do not show public navbar in admin or hotel partner portal
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname === "/hotel" ||
+    pathname?.startsWith("/hotel/")
+  ) {
     return null;
   }
 
   const navLinks = [
-    { label: "Home", href: "/" },
-    { label: "About Us", href: "/about" },
-    { label: "Tour Packages", href: "/packages" },
-    { label: "Kerala Destinations", href: "/destinations" },
-    { label: "Contact Us", href: "/contact" },
+    { label: t.home, href: "/" },
+    { label: t.about, href: "/about" },
+    { label: t.packages, href: "/packages" },
+    { label: t.hotels, href: "/hotels" },
+    { label: t.destinations, href: "/destinations" },
+    { label: t.contact, href: "/contact" },
   ];
 
   return (
@@ -59,7 +66,7 @@ export default function Navbar() {
           {/* Right: Social & Badge */}
           <div className="flex items-center gap-4">
             <span className="hidden sm:inline-block text-[#F79837] font-medium tracking-wide">
-              Kerala's Trusted Arab-Focused Travel Partner
+              {t.tagline}
             </span>
             <div className="flex items-center gap-3">
               <a
@@ -90,11 +97,32 @@ export default function Navbar() {
                 <Youtube className="w-3.5 h-3.5" />
               </a>
               <Link
+                href="/hotel/login"
+                className="ml-2 text-gray-400 hover:text-white text-[11px] underline underline-offset-2"
+              >
+                {t.hotelPortal}
+              </Link>
+              <Link
                 href="/admin/login"
                 className="ml-2 text-gray-400 hover:text-white text-[11px] underline underline-offset-2"
               >
-                Staff Portal
+                {t.staffPortal}
               </Link>
+              <button
+                type="button"
+                data-no-translate
+                onClick={toggleLang}
+                disabled={translating}
+                className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#232c57] hover:bg-[#F79837] text-white text-[11px] font-semibold transition disabled:opacity-70"
+                title={lang === "en" ? "Switch to Arabic" : "Switch to English"}
+              >
+                {translating ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <Globe className="w-3 h-3" />
+                )}
+                <span>{translating ? "..." : t.toggleLabel}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -141,7 +169,7 @@ export default function Navbar() {
                 className="btn-theme"
               >
                 <Calendar className="w-4 h-4 mr-2" />
-                Book A Tour
+                {t.bookTour}
               </Link>
             </div>
 

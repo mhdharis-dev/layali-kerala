@@ -38,6 +38,14 @@ export async function POST(request: Request) {
       },
     });
 
+    // Non-blocking admin email notification via Resend when configured
+    sendEnquiryEmailAlert(enquiry).catch((err) =>
+      console.warn(
+        "Enquiry email alert skipped:",
+        err instanceof Error ? err.message : "Unknown error"
+      )
+    );
+
     return NextResponse.json({ success: true, enquiry }, { status: 201 });
   } catch (error: any) {
     console.error("Enquiry submission error:", error);
@@ -89,4 +97,52 @@ export async function GET(request: Request) {
       { status: 500 }
     );
   }
+}
+
+async function sendEnquiryEmailAlert(enquiry: {
+  customerName: string;
+  phoneNumber: string;
+  email: string | null;
+  packageName: string | null;
+  travelDate: string | null;
+  numberOfTravellers: number;
+  message: string | null;
+}) {
+  const resendKey = process.env.RESEND_API_KEY;
+  if (!resendKey) return;
+
+  let toEmail = process.env.ADMIN_ALERT_EMAIL;
+  if (!toEmail) {
+    const setting = await prisma.websiteSetting.findUnique({
+      where: { key: "contact_email" },
+    });
+    toEmail = setting?.value;
+  }
+  if (!toEmail) return;
+
+  const fromEmail =
+    process.env.RESEND_FROM_EMAIL || "Layali Kerala <onboarding@resend.dev>";
+
+  await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${resendKey}`,
+    },
+    body: JSON.stringify({
+      from: fromEmail,
+      to: [toEmail],
+      subject: `New Enquiry: ${enquiry.customerName}${enquiry.packageName ? ` (${enquiry.packageName})` : ""}`,
+      html: `
+        <h2>New Customer Enquiry - Layali Kerala</h2>
+        <p><strong>Name:</strong> ${enquiry.customerName}</p>
+        <p><strong>Phone:</strong> ${enquiry.phoneNumber}</p>
+        <p><strong>Email:</strong> ${enquiry.email || "N/A"}</p>
+        <p><strong>Package:</strong> ${enquiry.packageName || "General Enquiry"}</p>
+        <p><strong>Travel Date:</strong> ${enquiry.travelDate || "Flexible"}</p>
+        <p><strong>Travellers:</strong> ${enquiry.numberOfTravellers}</p>
+        <p><strong>Message:</strong> ${enquiry.message || "None"}</p>
+      `,
+    }),
+  });
 }

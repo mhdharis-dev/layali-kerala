@@ -2,12 +2,14 @@
 
 import React, { useState } from "react";
 import { X, CheckCircle, Calendar, Users, Phone, Mail, User, Send, Loader2 } from "lucide-react";
+import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 interface EnquiryModalProps {
   isOpen: boolean;
   onClose: () => void;
   packageId?: string;
   packageName?: string;
+  whatsappNumber?: string | null;
 }
 
 export default function EnquiryModal({
@@ -15,6 +17,7 @@ export default function EnquiryModal({
   onClose,
   packageId,
   packageName,
+  whatsappNumber,
 }: EnquiryModalProps) {
   const [formData, setFormData] = useState({
     customerName: "",
@@ -114,9 +117,12 @@ export default function EnquiryModal({
               </p>
               <div className="pt-4 flex flex-col sm:flex-row gap-3 justify-center">
                 <a
-                  href={`https://api.whatsapp.com/send?phone=09605695729&text=Hello%20Layali%20Kerala,%20I%20just%20submitted%20an%20enquiry%20for%20${encodeURIComponent(
-                    packageName || "Kerala Tour"
-                  )}.`}
+                  href={getWhatsAppUrl(
+                    whatsappNumber,
+                    `Hello Layali Kerala, I just submitted an enquiry for ${
+                      packageName || "Kerala Tour"
+                    }.`
+                  )}
                   target="_blank"
                   rel="noreferrer"
                   className="btn-theme-accent"

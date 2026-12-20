@@ -1,8 +1,10 @@
 import React from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { getWhatsAppUrl } from "@/lib/whatsapp";
 import {
   MapPin,
   Calendar,
@@ -20,35 +22,81 @@ interface Props {
   params: { slug: string };
 }
 
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const dest = await prisma.destination.findFirst({
+    where: { OR: [{ slug: params.slug }, { id: params.slug }] },
+    select: {
+      name: true,
+      location: true,
+      description: true,
+      coverImage: true,
+    },
+  });
+
+  if (!dest) {
+    return { title: "Destination Not Found" };
+  }
+
+  const title = `${dest.name} (${dest.location})`;
+  const description = dest.description.slice(0, 160);
+  const image = dest.coverImage || "/assets/img/3.jpg";
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [{ url: image, width: 1200, height: 630, alt: dest.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
+  };
+}
+
 export default async function DestinationDetailPage({ params }: Props) {
   const { slug } = params;
 
-  const destination = await prisma.destination.findFirst({
-    where: {
-      OR: [{ slug }, { id: slug }],
-    },
-    include: {
-      images: true,
-      packages: {
-        where: { active: true },
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          price: true,
-          durationDays: true,
-          durationNights: true,
-          coverImage: true,
-          overview: true,
-          category: true,
+  const [destination, waSetting] = await Promise.all([
+    prisma.destination.findFirst({
+      where: {
+        OR: [{ slug }, { id: slug }],
+      },
+      include: {
+        images: true,
+        packages: {
+          where: { active: true },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            price: true,
+            durationDays: true,
+            durationNights: true,
+            coverImage: true,
+            overview: true,
+            category: true,
+          },
         },
       },
-    },
-  });
+    }),
+    prisma.websiteSetting.findUnique({
+      where: { key: "whatsapp_number" },
+    }),
+  ]);
 
   if (!destination) {
     notFound();
   }
+
+  const whatsappHref = getWhatsAppUrl(
+    waSetting?.value,
+    `Hello Layali Kerala, I would like to enquire about ${destination.name} packages.`
+  );
 
   const attractions = destination.touristAttractions
     .split("\n")
@@ -213,7 +261,7 @@ export default async function DestinationDetailPage({ params }: Props) {
                     Request Free Itinerary
                   </Link>
                   <a
-                    href="https://api.whatsapp.com/send?phone=09605695729"
+                    href={whatsappHref}
                     target="_blank"
                     rel="noreferrer"
                     className="btn-theme-outline !text-white !border-white hover:!bg-white hover:!text-[#232c57] w-full text-xs block py-2.5"

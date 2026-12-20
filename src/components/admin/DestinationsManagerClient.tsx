@@ -3,7 +3,20 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin, Plus, Edit2, Trash2, Calendar, Star, X, Loader2, Eye } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  MapPin,
+  Plus,
+  Edit2,
+  Trash2,
+  Calendar,
+  Star,
+  X,
+  Loader2,
+  Eye,
+  FileSpreadsheet,
+} from "lucide-react";
+import { DESTINATION_IMPORT_STORAGE_KEY } from "@/lib/destinationImport";
 
 interface DestinationItem {
   id: string;
@@ -23,10 +36,13 @@ export default function DestinationsManagerClient({
 }: {
   initialDestinations: DestinationItem[];
 }) {
+  const router = useRouter();
   const [destinations, setDestinations] = useState<DestinationItem[]>(initialDestinations);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingDest, setEditingDest] = useState<DestinationItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [analyzingDoc, setAnalyzingDoc] = useState(false);
+  const [docError, setDocError] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
   const [formData, setFormData] = useState({
@@ -115,6 +131,47 @@ export default function DestinationsManagerClient({
     }
   };
 
+  const handleAnalyzeDocument = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setAnalyzingDoc(true);
+    setDocError("");
+    try {
+      const payload = new FormData();
+      payload.append("file", file);
+
+      const res = await fetch("/api/destinations/analyze", {
+        method: "POST",
+        body: payload,
+      });
+      const data = await res.json();
+      if (
+        res.ok &&
+        Array.isArray(data.destinations) &&
+        data.destinations.length > 0
+      ) {
+        sessionStorage.setItem(
+          DESTINATION_IMPORT_STORAGE_KEY,
+          JSON.stringify(data.destinations)
+        );
+        router.push("/admin/destinations/import");
+      } else {
+        setDocError(
+          data.error ||
+            "Unmatched document: Could not extract destination details from this file."
+        );
+      }
+    } catch {
+      setDocError("Network error while analyzing document.");
+    } finally {
+      setAnalyzingDoc(false);
+      e.target.value = "";
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this destination?")) return;
     try {
@@ -139,13 +196,41 @@ export default function DestinationsManagerClient({
             Manage tourist spots, attractions, best travel seasons, and location descriptions.
           </p>
         </div>
-        <button
-          onClick={openCreateModal}
-          className="btn-theme text-xs py-2 px-4 flex items-center gap-1.5 self-start"
-        >
-          <Plus className="w-4 h-4" /> Add Destination
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start">
+          <label className="cursor-pointer btn-theme-outline text-xs py-2 px-3.5 flex items-center gap-1.5">
+            {analyzingDoc ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Analyzing Document...
+              </>
+            ) : (
+              <>
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#F79837]" />
+                Import PDF / Excel
+              </>
+            )}
+            <input
+              type="file"
+              accept=".pdf,.xlsx,.xls,.csv,.txt"
+              onChange={handleAnalyzeDocument}
+              disabled={analyzingDoc}
+              className="hidden"
+            />
+          </label>
+          <button
+            onClick={() => router.push("/admin/destinations/import?mode=manual")}
+            className="btn-theme text-xs py-2 px-4 flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" /> Add Destination
+          </button>
+        </div>
       </div>
+
+      {docError && (
+        <div className="p-3 bg-red-50 border border-red-200 text-red-600 rounded-xl text-xs">
+          {docError}
+        </div>
+      )}
 
       {/* Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

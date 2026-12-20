@@ -20,8 +20,12 @@ import {
 export default function Footer() {
   const pathname = usePathname();
 
-  // Do not render public footer in admin panel
-  if (pathname?.startsWith("/admin")) {
+  // Do not render public footer in admin or hotel partner portal
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname === "/hotel" ||
+    pathname?.startsWith("/hotel/")
+  ) {
     return null;
   }
 
@@ -92,6 +96,11 @@ export default function Footer() {
               <li>
                 <Link href="/packages" className="hover:text-[#F79837] flex items-center gap-2 transition">
                   <ArrowRight className="w-3.5 h-3.5 text-[#F79837]" /> Kerala Tour Packages
+                </Link>
+              </li>
+              <li>
+                <Link href="/hotels" className="hover:text-[#F79837] flex items-center gap-2 transition">
+                  <ArrowRight className="w-3.5 h-3.5 text-[#F79837]" /> Partner Hotels & Resorts
                 </Link>
               </li>
               <li>
@@ -190,6 +199,7 @@ export default function Footer() {
           <div className="flex items-center gap-6">
             <Link href="/about" className="hover:text-white transition">Privacy & Ethics</Link>
             <Link href="/contact" className="hover:text-white transition">Support</Link>
+            <Link href="/hotel/login" className="hover:text-white text-gray-400 transition">Hotel Partner Login</Link>
             <Link href="/admin/login" className="hover:text-white text-gray-400 transition">Admin Login</Link>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
+import { getWhatsAppUrl } from "@/lib/whatsapp";
 import ContactFormClient from "@/components/contact/ContactFormClient";
 import { MapPin, Phone, Mail, Clock, MessageCircle, Globe, Shield } from "lucide-react";
 
@@ -14,6 +15,10 @@ export default async function ContactPage() {
   });
 
   const phone = settings.phone || "+91 9605 695 729";
+  const whatsappHref = getWhatsAppUrl(
+    settings.whatsapp_number,
+    "Hello Layali Kerala, I would like to enquire about travel packages."
+  );
   const email = settings.email || "info@layalikerala.com";
   const address =
     settings.address ||
@@ -101,7 +106,7 @@ export default async function ContactPage() {
                     Direct conversation with Arabic & English speaking consultants.
                   </p>
                   <a
-                    href="https://api.whatsapp.com/send?phone=09605695729"
+                    href={whatsappHref}
                     target="_blank"
                     rel="noreferrer"
                     className="text-xs font-bold text-green-600 hover:underline inline-flex items-center gap-1"

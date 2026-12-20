@@ -12,6 +12,14 @@ export interface AdminPayload {
   role: string;
 }
 
+export interface HotelPayload {
+  id: string;
+  email: string;
+  name: string;
+  slug: string;
+  role: "hotel";
+}
+
 export async function signAdminToken(payload: AdminPayload): Promise<string> {
   return await new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
@@ -34,4 +42,29 @@ export async function getSessionAdmin(): Promise<AdminPayload | null> {
   const token = cookieStore.get("admin_token")?.value;
   if (!token) return null;
   return await verifyAdminToken(token);
+}
+
+export async function signHotelToken(payload: HotelPayload): Promise<string> {
+  return await new SignJWT({ ...payload })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("7d")
+    .sign(SECRET_KEY);
+}
+
+export async function verifyHotelToken(token: string): Promise<HotelPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, SECRET_KEY);
+    if (payload.role !== "hotel") return null;
+    return payload as unknown as HotelPayload;
+  } catch (error) {
+    return null;
+  }
+}
+
+export async function getSessionHotel(): Promise<HotelPayload | null> {
+  const cookieStore = cookies();
+  const token = cookieStore.get("hotel_token")?.value;
+  if (!token) return null;
+  return await verifyHotelToken(token);
 }

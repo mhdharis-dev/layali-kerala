@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -156,4 +156,47 @@ model WebsiteSetting {
   updatedAt DateTime @updatedAt
 
   @@map("website_settings")
+}
+
+model Hotel {
+  id          String      @id @default(cuid())
+  name        String
+  slug        String      @unique
+  email       String      @unique
+  password    String
+  phone       String?
+  location    String
+  address     String?
+  description String
+  starRating  Int         @default(4)
+  amenities   String?
+  coverImage  String?
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  rooms       HotelRoom[]
+
+  @@map("hotels")
+}
+
+model HotelRoom {
+  id             String   @id @default(cuid())
+  hotelId        String
+  name           String
+  roomType       String   @default("Deluxe")
+  pricePerNight  Float    @default(0)
+  maxGuests      Int      @default(2)
+  bedType        String?
+  description    String
+  amenities      String?
+  imageUrl       String?
+  availableRooms Int      @default(1)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  hotel          Hotel    @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@map("hotel_rooms")
 }

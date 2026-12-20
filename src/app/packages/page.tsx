@@ -6,13 +6,16 @@ import PackagesCatalog from "@/components/packages/PackagesCatalog";
 export const revalidate = 0;
 
 export default async function PackagesPage() {
-  const [packages, destinations] = await Promise.all([
+  const [packages, destinations, waSetting] = await Promise.all([
     prisma.package.findMany({
       where: { active: true },
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
     }),
     prisma.destination.findMany({
       select: { name: true },
+    }),
+    prisma.websiteSetting.findUnique({
+      where: { key: "whatsapp_number" },
     }),
   ]);
 
@@ -56,6 +59,7 @@ export default async function PackagesPage() {
             <PackagesCatalog
               initialPackages={packages}
               allDestinations={allDestinations}
+              whatsappNumber={waSetting?.value}
             />
           </Suspense>
         </div>

@@ -39,7 +39,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const finalSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    const baseSlug =
+      slug ||
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "") ||
+      "destination";
+
+    let finalSlug = baseSlug;
+    const existing = await prisma.destination.findUnique({
+      where: { slug: finalSlug },
+      select: { id: true },
+    });
+    if (existing) {
+      finalSlug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
+    }
 
     const destination = await prisma.destination.create({
       data: {

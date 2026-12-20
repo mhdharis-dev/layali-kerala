@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    serverComponentsExternalPackages: ['pdf-parse'],
+  },
   images: {
     unoptimized: true,
     remotePatterns: [
@@ -11,6 +14,10 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'images.openai.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'res.cloudinary.com',
       },
     ],
   },

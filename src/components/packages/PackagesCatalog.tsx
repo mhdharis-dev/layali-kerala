@@ -25,11 +25,13 @@ interface PackageItem {
 interface PackagesCatalogProps {
   initialPackages: PackageItem[];
   allDestinations: string[];
+  whatsappNumber?: string | null;
 }
 
 export default function PackagesCatalog({
   initialPackages,
   allDestinations,
+  whatsappNumber,
 }: PackagesCatalogProps) {
   const searchParams = useSearchParams();
   const initialCategory = searchParams.get("category") || "All";
@@ -38,34 +40,67 @@ export default function PackagesCatalog({
   const [category, setCategory] = useState(initialCategory);
   const [selectedDest, setSelectedDest] = useState(initialDestination);
   const [searchQuery, setSearchQuery] = useState("");
+  const [budgetRange, setBudgetRange] = useState("all");
+  const [durationRange, setDurationRange] = useState("all");
+  const [sortBy, setSortBy] = useState("featured");
   const [activeModalPackage, setActiveModalPackage] = useState<{
     id: string;
     title: string;
   } | null>(null);
 
-  const categories = ["All", "Honeymoon", "Luxury", "Nature", "Medical", "Popular"];
+  const categories = ["All", "Honeymoon", "Family", "Luxury", "Nature", "Medical", "Popular"];
 
-  const filteredPackages = initialPackages.filter((pkg) => {
-    const matchesCategory = category === "All" || pkg.category.toLowerCase() === category.toLowerCase();
-    const matchesDest =
-      !selectedDest ||
-      pkg.destinationName.toLowerCase().includes(selectedDest.toLowerCase());
-    const matchesSearch =
-      !searchQuery ||
-      pkg.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      pkg.overview.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      pkg.destinationName.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredPackages = initialPackages
+    .filter((pkg) => {
+      const matchesCategory =
+        category === "All" ||
+        pkg.category.toLowerCase() === category.toLowerCase();
+      const matchesDest =
+        !selectedDest ||
+        pkg.destinationName.toLowerCase().includes(selectedDest.toLowerCase());
+      const matchesSearch =
+        !searchQuery ||
+        pkg.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        pkg.overview.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        pkg.destinationName.toLowerCase().includes(searchQuery.toLowerCase());
 
-    return matchesCategory && matchesDest && matchesSearch;
-  });
+      const matchesBudget =
+        budgetRange === "all" ||
+        (budgetRange === "under15" && pkg.price < 15000) ||
+        (budgetRange === "15to30" && pkg.price >= 15000 && pkg.price <= 30000) ||
+        (budgetRange === "30to50" && pkg.price > 30000 && pkg.price <= 50000) ||
+        (budgetRange === "above50" && pkg.price > 50000);
+
+      const matchesDuration =
+        durationRange === "all" ||
+        (durationRange === "1to3" && pkg.durationDays <= 3) ||
+        (durationRange === "4to5" &&
+          pkg.durationDays >= 4 &&
+          pkg.durationDays <= 5) ||
+        (durationRange === "6plus" && pkg.durationDays >= 6);
+
+      return (
+        matchesCategory &&
+        matchesDest &&
+        matchesSearch &&
+        matchesBudget &&
+        matchesDuration
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === "price-asc") return a.price - b.price;
+      if (sortBy === "price-desc") return b.price - a.price;
+      if (sortBy === "duration-asc") return a.durationDays - b.durationDays;
+      return Number(b.featured) - Number(a.featured);
+    });
 
   return (
     <div>
       {/* Search and Filters Bar */}
       <div className="bg-white rounded-xl shadow-md p-6 border border-gray-100 mb-10">
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 items-center">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-3 items-center">
           {/* Keyword Search */}
-          <div className="relative md:col-span-1 lg:col-span-2">
+          <div className="relative lg:col-span-2">
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
             <input
               type="text"
@@ -92,39 +127,87 @@ export default function PackagesCatalog({
             </select>
           </div>
 
-          {/* Reset button */}
+          {/* Budget Range */}
           <div>
+            <select
+              value={budgetRange}
+              onChange={(e) => setBudgetRange(e.target.value)}
+              className="w-full py-2.5 px-3 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57] text-[#1E293B] bg-white"
+            >
+              <option value="all">All Budgets</option>
+              <option value="under15">Under ₹15,000</option>
+              <option value="15to30">₹15,000 – ₹30,000</option>
+              <option value="30to50">₹30,000 – ₹50,000</option>
+              <option value="above50">Above ₹50,000</option>
+            </select>
+          </div>
+
+          {/* Duration Range */}
+          <div>
+            <select
+              value={durationRange}
+              onChange={(e) => setDurationRange(e.target.value)}
+              className="w-full py-2.5 px-3 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57] text-[#1E293B] bg-white"
+            >
+              <option value="all">Any Duration</option>
+              <option value="1to3">1–3 Days</option>
+              <option value="4to5">4–5 Days</option>
+              <option value="6plus">6+ Days</option>
+            </select>
+          </div>
+
+          {/* Sort + Reset */}
+          <div className="flex items-center gap-2">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="w-full py-2.5 px-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57] text-[#1E293B] bg-white"
+            >
+              <option value="featured">Featured</option>
+              <option value="price-asc">Price: Low → High</option>
+              <option value="price-desc">Price: High → Low</option>
+              <option value="duration-asc">Duration: Short → Long</option>
+            </select>
             <button
               onClick={() => {
                 setCategory("All");
                 setSelectedDest("");
                 setSearchQuery("");
+                setBudgetRange("all");
+                setDurationRange("all");
+                setSortBy("featured");
               }}
-              className="w-full py-2.5 px-4 text-xs font-semibold uppercase tracking-wider text-[#232c57] bg-gray-100 hover:bg-gray-200 rounded-lg transition"
+              className="py-2.5 px-3 text-xs font-semibold uppercase tracking-wider text-[#232c57] bg-gray-100 hover:bg-gray-200 rounded-lg transition shrink-0"
+              title="Reset Filters"
             >
-              Reset Filters
+              Reset
             </button>
           </div>
         </div>
 
-        {/* Category Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pt-5 mt-4 border-t border-gray-100">
-          <span className="text-xs font-bold text-[#232c57] uppercase tracking-wider mr-2 shrink-0 flex items-center gap-1">
-            <Filter className="w-3.5 h-3.5" /> Categories:
+        {/* Category Pills + Count */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-5 mt-4 border-t border-gray-100">
+          <div className="flex items-center gap-2 overflow-x-auto">
+            <span className="text-xs font-bold text-[#232c57] uppercase tracking-wider mr-2 shrink-0 flex items-center gap-1">
+              <Filter className="w-3.5 h-3.5" /> Categories:
+            </span>
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setCategory(cat)}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                  category.toLowerCase() === cat.toLowerCase()
+                    ? "bg-[#232c57] text-white shadow-sm"
+                    : "bg-gray-100 text-[#818090] hover:bg-gray-200 hover:text-[#1E293B]"
+                }`}
+              >
+                {cat === "All" ? "All Packages" : cat}
+              </button>
+            ))}
+          </div>
+          <span className="text-xs text-[#818090] font-medium">
+            Showing {filteredPackages.length} of {initialPackages.length} packages
           </span>
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setCategory(cat)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-                category.toLowerCase() === cat.toLowerCase()
-                  ? "bg-[#232c57] text-white shadow-sm"
-                  : "bg-gray-100 text-[#818090] hover:bg-gray-200 hover:text-[#1E293B]"
-              }`}
-            >
-              {cat === "All" ? "All Packages" : cat}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -243,6 +326,7 @@ export default function PackagesCatalog({
           onClose={() => setActiveModalPackage(null)}
           packageId={activeModalPackage.id}
           packageName={activeModalPackage.title}
+          whatsappNumber={whatsappNumber}
         />
       )}
     </div>

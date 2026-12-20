@@ -299,7 +299,7 @@ export default function AdminDashboardClient({
                   <td className="py-4 px-6 text-right space-x-2">
                     {/* WhatsApp button */}
                     <a
-                      href={`https://api.whatsapp.com/send?phone=${enq.phoneNumber.replace(/[^0-9]/g, "")}&text=Hello%20${encodeURIComponent(
+                      href={`https://wa.me/${enq.phoneNumber.replace(/[^0-9]/g, "").replace(/^0+/, "")}?text=Hello%20${encodeURIComponent(
                         enq.customerName
                       )},%20thank%20you%20for%20enquiring%20with%20Layali%20Kerala%20regarding%20${encodeURIComponent(
                         enq.packageName || "your tour"

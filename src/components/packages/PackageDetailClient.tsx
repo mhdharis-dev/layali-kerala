@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
+import { getWhatsAppUrl } from "@/lib/whatsapp";
 import {
   Calendar,
   Users,
@@ -18,6 +19,8 @@ import {
   Bed,
   Shield,
   Loader2,
+  FileDown,
+  MessageCircle,
 } from "lucide-react";
 
 interface PackageItinerary {
@@ -53,7 +56,13 @@ interface PackageData {
   itineraries: PackageItinerary[];
 }
 
-export default function PackageDetailClient({ pkg }: { pkg: PackageData }) {
+export default function PackageDetailClient({
+  pkg,
+  whatsappNumber,
+}: {
+  pkg: PackageData;
+  whatsappNumber?: string | null;
+}) {
   const [activeImage, setActiveImage] = useState(
     pkg.images.length > 0 ? pkg.images[0].url : pkg.coverImage || "/assets/img/1.jpg"
   );
@@ -120,6 +129,97 @@ export default function PackageDetailClient({ pkg }: { pkg: PackageData }) {
       setSubmitting(false);
     }
   };
+
+  const escapeHtml = (str: string) =>
+    str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const handleDownloadBrochure = () => {
+    const win = window.open("", "_blank", "width=900,height=1000");
+    if (!win) return;
+
+    const parseLines = (text: string | null) =>
+      text ? text.split("\n").map((s) => s.trim()).filter(Boolean) : [];
+    const incList = parseLines(pkg.inclusions);
+    const excList = parseLines(pkg.exclusions);
+
+    const itineraryHtml = pkg.itineraries
+      .map(
+        (day) => `
+        <div class="day">
+          <div class="day-title">Day ${day.dayNumber}: ${escapeHtml(day.title)}</div>
+          <p>${escapeHtml(day.description)}</p>
+          ${day.meals ? `<div class="meta"><strong>Meals:</strong> ${escapeHtml(day.meals)}</div>` : ""}
+        </div>`
+      )
+      .join("");
+
+    const incHtml = incList.map((i) => `<li>${escapeHtml(i)}</li>`).join("");
+    const excHtml = excList.map((e) => `<li>${escapeHtml(e)}</li>`).join("");
+
+    win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(pkg.title)} - Layali Kerala Brochure</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #1E293B; margin: 32px; line-height: 1.5; }
+    .header { border-bottom: 3px solid #232c57; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .brand { font-size: 22px; font-weight: 800; color: #232c57; }
+    .sub { font-size: 12px; color: #F79837; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+    h1 { color: #232c57; font-size: 24px; margin: 0 0 8px; }
+    .badges { font-size: 12px; color: #475569; margin-bottom: 16px; }
+    .price-box { background: #F3F6FD; border-left: 4px solid #F79837; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; }
+    .price { font-size: 22px; font-weight: 800; color: #232c57; }
+    h2 { color: #232c57; font-size: 16px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; margin-top: 22px; }
+    .day { margin-bottom: 12px; padding: 10px 12px; background: #F8FAFC; border-radius: 6px; }
+    .day-title { font-weight: 700; color: #232c57; margin-bottom: 4px; }
+    .meta { font-size: 12px; color: #475569; margin-top: 4px; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    ul { margin: 6px 0; padding-left: 18px; font-size: 13px; }
+    .footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid #CBD5E1; font-size: 12px; color: #64748B; text-align: center; }
+    @media print { body { margin: 16px; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="sub">Layali Kerala Travel &amp; Hospitality</div>
+      <div class="brand">Package Brochure</div>
+    </div>
+    <div style="font-size:12px;color:#475569;">www.layalikerala.com</div>
+  </div>
+  <h1>${escapeHtml(pkg.title)}</h1>
+  <div class="badges">${escapeHtml(pkg.destinationName)} &bull; ${pkg.durationDays} Days / ${pkg.durationNights} Nights &bull; ${escapeHtml(pkg.category)}</div>
+  <div class="price-box">
+    <div class="price">&#8377;${pkg.price.toLocaleString("en-IN")} <span style="font-size:12px;font-weight:400;color:#64748B;">/ person (twin sharing)</span></div>
+    ${pkg.accommodation ? `<div style="font-size:12px;margin-top:4px;"><strong>Stay:</strong> ${escapeHtml(pkg.accommodation)}</div>` : ""}
+  </div>
+  <h2>Overview</h2>
+  <p style="font-size:13px;">${escapeHtml(pkg.overview)}</p>
+  ${itineraryHtml ? `<h2>Day-by-Day Itinerary</h2>${itineraryHtml}` : ""}
+  <div class="cols">
+    ${incHtml ? `<div><h2>Inclusions</h2><ul>${incHtml}</ul></div>` : ""}
+    ${excHtml ? `<div><h2>Exclusions</h2><ul>${excHtml}</ul></div>` : ""}
+  </div>
+  <div class="footer">For bookings &amp; custom quotes, contact Layali Kerala at +91 9605 695 729</div>
+  <script>window.onload = function() { window.print(); };</script>
+</body>
+</html>`);
+    win.document.close();
+  };
+
+  const whatsappQuickMessage = [
+    `Hello Layali Kerala! I would like to enquire about *${pkg.title}* (${pkg.durationDays}D/${pkg.durationNights}N - ₹${pkg.price.toLocaleString("en-IN")}).`,
+    formData.customerName ? `Name: ${formData.customerName}` : "",
+    formData.travelDate ? `Travel Date: ${formData.travelDate}` : "",
+    formData.numberOfTravellers ? `Travellers: ${formData.numberOfTravellers}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -333,9 +433,10 @@ export default function PackageDetailClient({ pkg }: { pkg: PackageData }) {
                 Thank you! Our travel consultant will call or WhatsApp you shortly with the customized itinerary and exact quotation.
               </p>
               <a
-                href={`https://api.whatsapp.com/send?phone=09605695729&text=Hello%20Layali%20Kerala,%20I%20enquired%20about%20${encodeURIComponent(
-                  pkg.title
-                )}`}
+                href={getWhatsAppUrl(
+                  whatsappNumber,
+                  `Hello Layali Kerala, I enquired about ${pkg.title}`
+                )}
                 target="_blank"
                 rel="noreferrer"
                 className="btn-theme-accent w-full text-xs"
@@ -482,18 +583,25 @@ export default function PackageDetailClient({ pkg }: { pkg: PackageData }) {
             </form>
           )}
 
-          <div className="mt-6 pt-5 border-t border-gray-100 space-y-3">
+          <div className="mt-6 pt-5 border-t border-gray-100 space-y-2.5">
             <a
-              href={`https://api.whatsapp.com/send?phone=09605695729&text=Hello%20Layali%20Kerala,%20I%20am%20interested%20in%20${encodeURIComponent(
-                pkg.title
-              )}`}
+              href={getWhatsAppUrl(whatsappNumber, whatsappQuickMessage)}
               target="_blank"
               rel="noreferrer"
-              className="btn-theme-accent w-full text-center text-xs block py-2.5"
+              className="btn-theme-accent w-full text-center text-xs flex items-center justify-center gap-2 py-2.5"
             >
-              Chat on WhatsApp Directly
+              <MessageCircle className="w-4 h-4" />
+              Book / Enquire on WhatsApp
             </a>
-            <p className="text-[11px] text-center text-[#818090]">
+            <button
+              type="button"
+              onClick={handleDownloadBrochure}
+              className="btn-theme-outline w-full text-center text-xs flex items-center justify-center gap-2 py-2.5"
+            >
+              <FileDown className="w-4 h-4 text-[#232c57]" />
+              Download Brochure (PDF)
+            </button>
+            <p className="text-[11px] text-center text-[#818090] pt-1">
               📞 Need immediate assistance? Call <span className="font-semibold text-[#1E293B]">+91 9605 695 729</span>
             </p>
           </div>

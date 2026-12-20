@@ -215,10 +215,9 @@ export default function EnquiriesManagerClient({
                 {/* Right: Quick Action Buttons */}
                 <div className="flex items-center gap-2">
                   <a
-                    href={`https://api.whatsapp.com/send?phone=${enq.phoneNumber.replace(
-                      /[^0-9]/g,
-                      ""
-                    )}&text=Hello%20${encodeURIComponent(
+                    href={`https://wa.me/${enq.phoneNumber
+                      .replace(/[^0-9]/g, "")
+                      .replace(/^0+/, "")}?text=Hello%20${encodeURIComponent(
                       enq.customerName
                     )},%20this%20is%20Layali%20Kerala%20regarding%20your%20enquiry%20for%20${encodeURIComponent(
                       enq.packageName

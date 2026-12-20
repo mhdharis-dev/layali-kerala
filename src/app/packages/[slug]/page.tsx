@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,19 +13,63 @@ interface Props {
   params: { slug: string };
 }
 
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const pkg = await prisma.package.findFirst({
+    where: { OR: [{ slug: params.slug }, { id: params.slug }] },
+    select: {
+      title: true,
+      overview: true,
+      price: true,
+      durationDays: true,
+      durationNights: true,
+      destinationName: true,
+      coverImage: true,
+    },
+  });
+
+  if (!pkg) {
+    return { title: "Package Not Found" };
+  }
+
+  const title = `${pkg.title} (${pkg.durationDays}D/${pkg.durationNights}N)`;
+  const description = `${pkg.destinationName} • ₹${pkg.price.toLocaleString("en-IN")} — ${pkg.overview.slice(0, 150)}`;
+  const image = pkg.coverImage || "/assets/img/1.jpg";
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [{ url: image, width: 1200, height: 630, alt: pkg.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
+  };
+}
+
 export default async function PackageDetailPage({ params }: Props) {
   const { slug } = params;
 
-  const pkg = await prisma.package.findFirst({
-    where: {
-      OR: [{ slug }, { id: slug }],
-    },
-    include: {
-      images: { orderBy: { order: "asc" } },
-      itineraries: { orderBy: { dayNumber: "asc" } },
-      destination: true,
-    },
-  });
+  const [pkg, waSetting] = await Promise.all([
+    prisma.package.findFirst({
+      where: {
+        OR: [{ slug }, { id: slug }],
+      },
+      include: {
+        images: { orderBy: { order: "asc" } },
+        itineraries: { orderBy: { dayNumber: "asc" } },
+        destination: true,
+      },
+    }),
+    prisma.websiteSetting.findUnique({
+      where: { key: "whatsapp_number" },
+    }),
+  ]);
 
   if (!pkg) {
     notFound();
@@ -77,7 +122,7 @@ export default async function PackageDetailPage({ params }: Props) {
       {/* Main Container */}
       <section className="py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <PackageDetailClient pkg={pkg} />
+          <PackageDetailClient pkg={pkg} whatsappNumber={waSetting?.value} />
         </div>
       </section>
     </div>

@@ -1,8 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Plus, Edit2, Trash2, X, Loader2, ArrowUp, ArrowDown } from "lucide-react";
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  X,
+  Loader2,
+  Upload,
+  ChevronDown,
+  Search,
+  Check,
+  Image as ImageIcon,
+} from "lucide-react";
+
+export interface LinkOption {
+  label: string;
+  value: string;
+  group: string;
+}
 
 interface BannerItem {
   id: string;
@@ -17,14 +34,33 @@ interface BannerItem {
 
 export default function BannersManagerClient({
   initialBanners,
+  linkOptions,
 }: {
   initialBanners: BannerItem[];
+  linkOptions: LinkOption[];
 }) {
   const [banners, setBanners] = useState<BannerItem[]>(initialBanners);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingBanner, setEditingBanner] = useState<BannerItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [linkDropdownOpen, setLinkDropdownOpen] = useState(false);
+  const [linkSearch, setLinkSearch] = useState("");
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setLinkDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -38,6 +74,9 @@ export default function BannersManagerClient({
 
   const openCreateModal = () => {
     setEditingBanner(null);
+    setErrorMsg("");
+    setLinkDropdownOpen(false);
+    setLinkSearch("");
     setFormData({
       title: "",
       subtitle: "",
@@ -52,6 +91,9 @@ export default function BannersManagerClient({
 
   const openEditModal = (b: BannerItem) => {
     setEditingBanner(b);
+    setErrorMsg("");
+    setLinkDropdownOpen(false);
+    setLinkSearch("");
     setFormData({
       title: b.title,
       subtitle: b.subtitle || "",
@@ -63,6 +105,48 @@ export default function BannersManagerClient({
     });
     setModalOpen(true);
   };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setErrorMsg("");
+    try {
+      const payload = new FormData();
+      payload.append("file", file);
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: payload,
+      });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        setFormData((prev) => ({ ...prev, imageUrl: data.url }));
+      } else {
+        setErrorMsg(data.error || "Failed to upload image.");
+      }
+    } catch (err) {
+      setErrorMsg("Failed to upload image.");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const filteredLinkOptions = linkOptions.filter((opt) => {
+    const q = linkSearch.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      opt.label.toLowerCase().includes(q) ||
+      opt.value.toLowerCase().includes(q) ||
+      opt.group.toLowerCase().includes(q)
+    );
+  });
+
+  const selectedLinkOption = linkOptions.find(
+    (opt) => opt.value === formData.ctaLink
+  );
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,21 +330,61 @@ export default function BannersManagerClient({
               </div>
 
               <div>
-                <label className="block font-semibold text-[#1E293B] mb-1">
-                  Background Image URL *
+                <label className="block font-semibold text-[#1E293B] mb-1.5">
+                  Banner Background Image *
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.imageUrl}
-                  onChange={(e) =>
-                    setFormData({ ...formData, imageUrl: e.target.value })
-                  }
-                  className="w-full p-2 border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
-                />
+
+                {/* Preview & Device Upload */}
+                <div className="border border-gray-200 rounded-xl p-3 bg-[#F3F6FD] space-y-2.5">
+                  <div className="relative h-28 w-full rounded-lg overflow-hidden bg-gray-200 flex items-center justify-center">
+                    {formData.imageUrl ? (
+                      <Image
+                        src={formData.imageUrl}
+                        alt="Banner preview"
+                        fill
+                        className="object-cover"
+                      />
+                    ) : (
+                      <ImageIcon className="w-8 h-8 text-gray-400" />
+                    )}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                    <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 bg-[#232c57] hover:bg-[#171d3d] text-white font-semibold px-3 py-2 rounded-lg transition shrink-0">
+                      {uploading ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-3.5 h-3.5 text-[#F79837]" />
+                          Upload from Device
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        onChange={handleImageUpload}
+                        disabled={uploading}
+                        className="hidden"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Or paste image URL (/assets/img/1.jpg)"
+                      value={formData.imageUrl}
+                      onChange={(e) =>
+                        setFormData({ ...formData, imageUrl: e.target.value })
+                      }
+                      className="flex-1 p-2 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[#1E293B] mb-1">
                     Button Label
@@ -274,18 +398,80 @@ export default function BannersManagerClient({
                     className="w-full p-2 border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
                   />
                 </div>
-                <div>
+                <div ref={dropdownRef} className="relative">
                   <label className="block font-semibold text-[#1E293B] mb-1">
                     Button Link
                   </label>
-                  <input
-                    type="text"
-                    value={formData.ctaLink}
-                    onChange={(e) =>
-                      setFormData({ ...formData, ctaLink: e.target.value })
-                    }
-                    className="w-full p-2 border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setLinkDropdownOpen((prev) => !prev)}
+                    className="w-full p-2 border border-gray-200 rounded-lg bg-white text-left flex items-center justify-between gap-2 focus:outline-none focus:border-[#232c57]"
+                  >
+                    <span className="truncate text-[#1E293B]">
+                      {selectedLinkOption
+                        ? `${selectedLinkOption.label} (${selectedLinkOption.value})`
+                        : formData.ctaLink || "Select page or package..."}
+                    </span>
+                    <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
+                  </button>
+
+                  {linkDropdownOpen && (
+                    <div className="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                      <div className="p-2 border-b border-gray-100 bg-[#F3F6FD]">
+                        <div className="relative">
+                          <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-2.5" />
+                          <input
+                            type="text"
+                            autoFocus
+                            placeholder="Search pages, packages..."
+                            value={linkSearch}
+                            onChange={(e) => setLinkSearch(e.target.value)}
+                            className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
+                          />
+                        </div>
+                      </div>
+                      <div className="max-h-48 overflow-y-auto divide-y divide-gray-50">
+                        {filteredLinkOptions.length === 0 ? (
+                          <div className="p-3 text-center text-gray-400 text-[11px]">
+                            No matching links found
+                          </div>
+                        ) : (
+                          filteredLinkOptions.map((opt) => {
+                            const isSelected = formData.ctaLink === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => {
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    ctaLink: opt.value,
+                                  }));
+                                  setLinkDropdownOpen(false);
+                                  setLinkSearch("");
+                                }}
+                                className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-[#F3F6FD] transition ${
+                                  isSelected ? "bg-[#F3F6FD]" : ""
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-[#232c57] truncate">
+                                    {opt.label}
+                                  </div>
+                                  <div className="text-[10px] text-[#818090] truncate">
+                                    {opt.group} • {opt.value}
+                                  </div>
+                                </div>
+                                {isSelected && (
+                                  <Check className="w-3.5 h-3.5 text-[#F79837] shrink-0" />
+                                )}
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

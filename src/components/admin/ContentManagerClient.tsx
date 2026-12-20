@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Save, CheckCircle, Loader2 } from "lucide-react";
+import { Save, CheckCircle, Loader2, Star, Plus, Trash2 } from "lucide-react";
+import { CustomerReview, parseReviewsJson } from "@/lib/reviews";
 
 export default function ContentManagerClient({
   initialSettings,
@@ -12,6 +13,65 @@ export default function ContentManagerClient({
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  const [reviews, setReviews] = useState<CustomerReview[]>(() =>
+    parseReviewsJson(initialSettings.customer_reviews)
+  );
+  const [revName, setRevName] = useState("");
+  const [revLocation, setRevLocation] = useState("");
+  const [revRating, setRevRating] = useState(5);
+  const [revQuoteEn, setRevQuoteEn] = useState("");
+  const [revQuoteAr, setRevQuoteAr] = useState("");
+  const [savingReview, setSavingReview] = useState(false);
+
+  const handleAddReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!revName.trim() || !revQuoteEn.trim()) return;
+    setSavingReview(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: revName,
+          location: revLocation,
+          rating: revRating,
+          quoteEn: revQuoteEn,
+          quoteAr: revQuoteAr,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.reviews)) {
+        setReviews(data.reviews);
+        setRevName("");
+        setRevLocation("");
+        setRevRating(5);
+        setRevQuoteEn("");
+        setRevQuoteAr("");
+      } else {
+        setErrorMsg(data.error || "Failed to add review");
+      }
+    } catch {
+      setErrorMsg("Network error while adding review.");
+    } finally {
+      setSavingReview(false);
+    }
+  };
+
+  const handleDeleteReview = async (id: string) => {
+    try {
+      const res = await fetch(`/api/reviews?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.reviews)) {
+        setReviews(data.reviews);
+      }
+    } catch {
+      // Ignore
+    }
+  };
 
   const handleChange = (key: string, value: string) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -24,10 +84,12 @@ export default function ContentManagerClient({
     setErrorMsg("");
 
     try {
+      // Exclude fixed platform settings from admin edits
+      const { whatsapp, google_review, google_map_embed, ...editableSettings } = settings;
       const res = await fetch("/api/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
+        body: JSON.stringify(editableSettings),
       });
 
       if (res.ok) {
@@ -75,7 +137,7 @@ export default function ContentManagerClient({
             Contact & Office Details
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div>
               <label className="block font-semibold text-[#1E293B] mb-1">
                 Display Phone Number
@@ -90,36 +152,28 @@ export default function ContentManagerClient({
 
             <div>
               <label className="block font-semibold text-[#1E293B] mb-1">
+                WhatsApp Number (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="+91 9605 695 729 (Default)"
+                value={settings.whatsapp_number || ""}
+                onChange={(e) => handleChange("whatsapp_number", e.target.value)}
+                className="w-full p-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
+              />
+              <span className="text-[10px] text-[#818090] mt-1 block">
+                Leave empty to use default (+91 9605 695 729).
+              </span>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-[#1E293B] mb-1">
                 Official Agency Email
               </label>
               <input
                 type="email"
                 value={settings.email || "info@layalikerala.com"}
                 onChange={(e) => handleChange("email", e.target.value)}
-                className="w-full p-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-[#1E293B] mb-1">
-                WhatsApp Link / Number URL
-              </label>
-              <input
-                type="text"
-                value={settings.whatsapp || "https://api.whatsapp.com/send?phone=09605695729"}
-                onChange={(e) => handleChange("whatsapp", e.target.value)}
-                className="w-full p-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-[#1E293B] mb-1">
-                Google Review Link
-              </label>
-              <input
-                type="text"
-                value={settings.google_review || "https://g.page/r/CV4PpC6XcSgQEB0/review"}
-                onChange={(e) => handleChange("google_review", e.target.value)}
                 className="w-full p-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
               />
             </div>
@@ -133,18 +187,6 @@ export default function ContentManagerClient({
               type="text"
               value={settings.address || "Al Hazmi Tower, Pattambi Road, Perinthalmanna, Kerala - 679322, India"}
               onChange={(e) => handleChange("address", e.target.value)}
-              className="w-full p-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
-            />
-          </div>
-
-          <div className="text-xs">
-            <label className="block font-semibold text-[#1E293B] mb-1">
-              Google Maps Iframe Embed URL
-            </label>
-            <textarea
-              rows={2}
-              value={settings.google_map_embed || ""}
-              onChange={(e) => handleChange("google_map_embed", e.target.value)}
               className="w-full p-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
             />
           </div>
@@ -259,6 +301,107 @@ export default function ContentManagerClient({
           </button>
         </div>
       </form>
+
+      {/* Customer Reviews Manager */}
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 space-y-5">
+        <div className="border-b border-gray-100 pb-3">
+          <h2 className="font-heading font-bold text-lg text-[#232c57] flex items-center gap-2">
+            <Star className="w-5 h-5 text-[#F79837]" />
+            Guest Reviews & Testimonials ({reviews.length})
+          </h2>
+          <p className="text-xs text-[#818090] mt-0.5">
+            Add verified customer reviews to display on the homepage.
+          </p>
+        </div>
+
+        <form onSubmit={handleAddReview} className="bg-[#F3F6FD] p-4 rounded-xl space-y-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input
+              type="text"
+              required
+              placeholder="Guest Name * (e.g. Ahmed Al-Harthi)"
+              value={revName}
+              onChange={(e) => setRevName(e.target.value)}
+              className="p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
+            />
+            <input
+              type="text"
+              placeholder="City / Country (e.g. Muscat, Oman)"
+              value={revLocation}
+              onChange={(e) => setRevLocation(e.target.value)}
+              className="p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
+            />
+            <select
+              value={revRating}
+              onChange={(e) => setRevRating(Number(e.target.value))}
+              className="p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
+            >
+              <option value={5}>★★★★★ (5 Stars)</option>
+              <option value={4}>★★★★☆ (4 Stars)</option>
+              <option value={3}>★★★☆☆ (3 Stars)</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <textarea
+              rows={2}
+              required
+              placeholder="Review in English *"
+              value={revQuoteEn}
+              onChange={(e) => setRevQuoteEn(e.target.value)}
+              className="p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
+            />
+            <textarea
+              rows={2}
+              placeholder="Review in Arabic (optional)"
+              value={revQuoteAr}
+              onChange={(e) => setRevQuoteAr(e.target.value)}
+              className="p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57]"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={savingReview}
+              className="btn-theme text-xs py-2 px-4 flex items-center gap-1.5"
+            >
+              {savingReview ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Plus className="w-3.5 h-3.5" />
+              )}
+              Add Guest Review
+            </button>
+          </div>
+        </form>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {reviews.map((rev) => (
+            <div
+              key={rev.id}
+              className="p-4 rounded-xl border border-gray-100 bg-gray-50/50 flex items-start justify-between gap-3 text-xs"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-[#232c57]">{rev.name}</span>
+                  <span className="text-[#F79837]">
+                    {"★".repeat(rev.rating || 5)}
+                  </span>
+                </div>
+                <div className="text-[11px] text-[#818090]">{rev.location}</div>
+                <p className="text-[#1E293B] italic">&ldquo;{rev.quoteEn}&rdquo;</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleDeleteReview(rev.id)}
+                className="p-1.5 text-gray-400 hover:text-red-500 rounded hover:bg-red-50 transition shrink-0"
+                title="Delete review"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,23 +1,44 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Star, MessageCircle } from "lucide-react";
+import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 export default function FloatingWidgets() {
   const pathname = usePathname();
+  const [whatsappNumber, setWhatsappNumber] = useState<string | null>(null);
 
-  // Hide on admin pages
-  if (pathname?.startsWith("/admin")) {
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.settings?.whatsapp_number) {
+          setWhatsappNumber(data.settings.whatsapp_number);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Hide on admin and hotel partner portal pages
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname === "/hotel" ||
+    pathname?.startsWith("/hotel/")
+  ) {
     return null;
   }
+
+  const whatsappHref = getWhatsAppUrl(
+    whatsappNumber,
+    "Hello Layali Kerala, I would like to enquire about travel packages."
+  );
 
   return (
     <>
       {/* Floating WhatsApp Button */}
       <a
-        href="https://api.whatsapp.com/send?phone=09605695729&text=Hello%20Layali%20Kerala,%20I%20would%20like%20to%20enquire%20about%20travel%20packages."
+        href={whatsappHref}
         target="_blank"
         rel="noreferrer"
         className="fixed bottom-6 left-5 z-50 flex items-center gap-2 bg-[#25D366] text-white px-3.5 py-2.5 rounded-full shadow-2xl hover:scale-105 transition-all duration-300 group"

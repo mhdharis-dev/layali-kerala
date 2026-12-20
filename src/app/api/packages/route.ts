@@ -67,6 +67,7 @@ export async function POST(request: Request) {
       coverImage,
       featured,
       active,
+      itineraries,
     } = body;
 
     if (!title || !overview) {
@@ -76,12 +77,33 @@ export async function POST(request: Request) {
       );
     }
 
-    const finalSlug =
+    const baseSlug =
       slug ||
       title
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
+        .replace(/(^-|-$)/g, "") ||
+      "package";
+
+    let finalSlug = baseSlug;
+    const existingSlug = await prisma.package.findUnique({
+      where: { slug: finalSlug },
+      select: { id: true },
+    });
+    if (existingSlug) {
+      finalSlug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
+    }
+
+    const itineraryRows = Array.isArray(itineraries)
+      ? itineraries
+          .filter((d: any) => d && (d.title || d.description))
+          .map((d: any, idx: number) => ({
+            dayNumber: Number(d.dayNumber) || idx + 1,
+            title: String(d.title || `Day ${idx + 1}`).trim(),
+            description: String(d.description || "").trim(),
+            meals: d.meals ? String(d.meals).trim() : null,
+          }))
+      : [];
 
     const newPackage = await prisma.package.create({
       data: {
@@ -99,6 +121,12 @@ export async function POST(request: Request) {
         coverImage: coverImage || "/assets/img/1.jpg",
         featured: Boolean(featured),
         active: active !== undefined ? Boolean(active) : true,
+        ...(itineraryRows.length > 0
+          ? { itineraries: { create: itineraryRows } }
+          : {}),
+      },
+      include: {
+        itineraries: { orderBy: { dayNumber: "asc" } },
       },
     });
 

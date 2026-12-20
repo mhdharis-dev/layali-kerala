@@ -26,7 +26,7 @@ async function main() {
     { key: 'site_tagline', value: "Kerala's Trusted Arab-Focused Travel Partner" },
     { key: 'phone', value: '+91 9605 695 729' },
     { key: 'phone_raw', value: '09605695729' },
-    { key: 'whatsapp', value: 'https://api.whatsapp.com/send?phone=09605695729' },
+    { key: 'whatsapp', value: 'https://wa.me/919605695729' },
     { key: 'email', value: 'info@layalikerala.com' },
     { key: 'address', value: 'Al Hazmi Tower, Pattambi Road, Perinthalmanna, Kerala - 679322, India' },
     { key: 'facebook', value: 'https://www.facebook.com/layalikerala/' },
@@ -594,6 +594,99 @@ async function main() {
     ],
   });
   console.log('Contact messages seeded.');
+
+  // 8. Partner Hotels & Rooms
+  const hotelPassword = await bcrypt.hash('hotel123', 10);
+  const existingHotel1 = await prisma.hotel.findUnique({
+    where: { email: 'munnar@layalikerala.com' },
+  });
+  if (!existingHotel1) {
+    await prisma.hotel.create({
+      data: {
+        name: 'Tea Mist Valley Resort Munnar',
+        slug: 'tea-mist-valley-resort-munnar',
+        email: 'munnar@layalikerala.com',
+        password: hotelPassword,
+        phone: '+91 9605 695 729',
+        location: 'Munnar, Idukki',
+        address: 'Chithirapuram Tea Hills, Munnar, Kerala 685565',
+        description:
+          'A serene 4-star mountain retreat overlooking misty tea plantations in Munnar, offering family suites, halal dining, and private valley-view balconies.',
+        starRating: 4,
+        amenities: 'Free High-Speed Wi-Fi\nHalal Restaurant\nPrivate Valley Balcony\nCampfire & Tea Walk\n24/7 Room Service',
+        coverImage: '/assets/img/4.jpg',
+        active: true,
+        rooms: {
+          create: [
+            {
+              name: 'Deluxe Tea Valley Room',
+              roomType: 'Deluxe',
+              pricePerNight: 5500,
+              maxGuests: 2,
+              bedType: 'King Bed',
+              description: 'Spacious valley-facing room with private balcony, tea/coffee maker, and warm timber interiors.',
+              amenities: 'Valley View Balcony\nKing Bed\nComplimentary Breakfast\nWi-Fi & Smart TV',
+              imageUrl: '/assets/img/7.jpg',
+              availableRooms: 6,
+              active: true,
+            },
+            {
+              name: 'Family 2-Bedroom Mountain Suite',
+              roomType: 'Family Suite',
+              pricePerNight: 9800,
+              maxGuests: 5,
+              bedType: '1 King + 2 Twin Beds',
+              description: 'Interconnected family suite designed for Gulf and domestic families seeking privacy and panoramic hill views.',
+              amenities: '2 Interconnected Bedrooms\nLiving Area\nHalal Breakfast Included\nHeated Shower',
+              imageUrl: '/assets/img/4.jpg',
+              availableRooms: 3,
+              active: true,
+            },
+          ],
+        },
+      },
+    });
+  }
+
+  const existingHotel2 = await prisma.hotel.findUnique({
+    where: { email: 'alleppey@layalikerala.com' },
+  });
+  if (!existingHotel2) {
+    await prisma.hotel.create({
+      data: {
+        name: 'Emerald Backwater Resort & Villas',
+        slug: 'emerald-backwater-resort-villas',
+        email: 'alleppey@layalikerala.com',
+        password: hotelPassword,
+        phone: '+91 9605 695 729',
+        location: 'Alleppey, Alappuzha',
+        address: 'Vembanad Lakefront Road, Alleppey, Kerala 688001',
+        description:
+          'Luxury 5-star lakefront resort on Vembanad Lake featuring private pool villas, Ayurvedic spa, and private houseboat jetty.',
+        starRating: 5,
+        amenities: 'Private Pool Villas\nAyurveda Wellness Spa\nLakefront Halal Dining\nSunset Shikara Cruise\nAirport Transfer',
+        coverImage: '/assets/img/3.jpg',
+        active: true,
+        rooms: {
+          create: [
+            {
+              name: 'Private Pool Lake Villa',
+              roomType: 'Pool Villa',
+              pricePerNight: 14500,
+              maxGuests: 3,
+              bedType: 'King Bed',
+              description: 'Secluded luxury villa with a private plunge pool, garden courtyard, and direct backwater views.',
+              amenities: 'Private Plunge Pool\nLake View\nHalal In-Villa Dining\nComplimentary Breakfast',
+              imageUrl: '/assets/img/2.jpg',
+              availableRooms: 4,
+              active: true,
+            },
+          ],
+        },
+      },
+    });
+  }
+  console.log('Partner hotels & rooms seeded (munnar@layalikerala.com / hotel123).');
 
   console.log('Layali Kerala database seeded successfully!');
 }
