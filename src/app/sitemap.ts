@@ -3,9 +3,21 @@ import { prisma } from "@/lib/prisma";
 
 export const revalidate = 3600;
 
+function getSafeSiteUrl(): string {
+  const raw = (process.env.NEXT_PUBLIC_APP_URL || "https://layalikerala.com").trim();
+  const normalized =
+    raw.startsWith("http://") || raw.startsWith("https://")
+      ? raw
+      : `https://${raw}`;
+  try {
+    return new URL(normalized).origin;
+  } catch {
+    return "https://layalikerala.com";
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL || "https://layalikerala.com";
+  const baseUrl = getSafeSiteUrl();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     "",

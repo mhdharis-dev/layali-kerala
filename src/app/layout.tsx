@@ -5,10 +5,21 @@ import Footer from "@/components/layout/Footer";
 import FloatingWidgets from "@/components/layout/FloatingWidgets";
 import { LanguageProvider } from "@/components/layout/LanguageContext";
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://layalikerala.com";
+function getSafeMetadataBase(): URL {
+  const raw = (process.env.NEXT_PUBLIC_APP_URL || "https://layalikerala.com").trim();
+  const normalized =
+    raw.startsWith("http://") || raw.startsWith("https://")
+      ? raw
+      : `https://${raw}`;
+  try {
+    return new URL(normalized);
+  } catch {
+    return new URL("https://layalikerala.com");
+  }
+}
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: getSafeMetadataBase(),
   title: {
     default: "Layali Kerala - Travel & Tourism Management Platform",
     template: "%s | Layali Kerala",

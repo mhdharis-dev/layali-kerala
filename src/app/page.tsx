@@ -26,31 +26,43 @@ import {
 export const revalidate = 0; // Fresh dynamic data
 
 export default async function HomePage() {
-    const [banners, destinations, packages, waSetting, reviewsSetting] = await Promise.all([
-        prisma.banner.findMany({
-            where: { active: true },
-            orderBy: { order: "asc" },
-        }),
-        prisma.destination.findMany({
-            where: { featured: true },
-            take: 6,
-            orderBy: { name: "asc" },
-        }),
-        prisma.package.findMany({
-            where: { active: true },
-            take: 6,
-            orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-            include: {
-                destination: true,
-            },
-        }),
-        prisma.websiteSetting.findUnique({
-            where: { key: "whatsapp_number" },
-        }),
-        prisma.websiteSetting.findUnique({
-            where: { key: "customer_reviews" },
-        }),
-    ]);
+    let banners: Awaited<ReturnType<typeof prisma.banner.findMany>> = [];
+    let destinations: Awaited<ReturnType<typeof prisma.destination.findMany>> = [];
+    let packages: Awaited<ReturnType<typeof prisma.package.findMany>> = [];
+    let waSetting: { value: string } | null = null;
+    let reviewsSetting: { value: string } | null = null;
+
+    try {
+        [banners, destinations, packages, waSetting, reviewsSetting] = await Promise.all([
+            prisma.banner.findMany({
+                where: { active: true },
+                orderBy: { order: "asc" },
+            }),
+            prisma.destination.findMany({
+                where: { featured: true },
+                take: 6,
+                orderBy: { name: "asc" },
+            }),
+            prisma.package.findMany({
+                where: { active: true },
+                take: 6,
+                orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+                include: {
+                    destination: true,
+                },
+            }),
+            prisma.websiteSetting.findUnique({
+                where: { key: "whatsapp_number" },
+                select: { value: true },
+            }),
+            prisma.websiteSetting.findUnique({
+                where: { key: "customer_reviews" },
+                select: { value: true },
+            }),
+        ]);
+    } catch (err) {
+        console.error("HomePage DB fetch error:", err);
+    }
     const reviews = parseReviewsJson(reviewsSetting?.value);
     const whatsappHref = getWhatsAppUrl(
         waSetting?.value,
