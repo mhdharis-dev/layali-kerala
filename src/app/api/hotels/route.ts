@@ -30,6 +30,7 @@ export async function GET(request: Request) {
         starRating: true,
         amenities: true,
         coverImage: true,
+        images: true,
         active: true,
         createdAt: true,
         rooms: {
@@ -68,8 +69,17 @@ export async function POST(request: Request) {
       starRating,
       amenities,
       coverImage,
+      images,
       active,
     } = body;
+
+    const normalizedImages = Array.isArray(images)
+      ? images.map((u: unknown) => String(u).trim()).filter(Boolean)
+      : typeof images === "string" && images.trim().startsWith("[")
+      ? JSON.parse(images)
+      : [];
+    const primaryCover =
+      coverImage || normalizedImages[0] || "/assets/img/2.jpg";
 
     if (!name || !email || !password || !location || !description) {
       return NextResponse.json(
@@ -114,7 +124,8 @@ export async function POST(request: Request) {
         description: description.trim(),
         starRating: Number(starRating) || 4,
         amenities: amenities || null,
-        coverImage: coverImage || "/assets/img/2.jpg",
+        coverImage: primaryCover,
+        images: normalizedImages.length > 0 ? JSON.stringify(normalizedImages) : null,
         active: active !== undefined ? Boolean(active) : true,
       },
       select: {
@@ -129,6 +140,7 @@ export async function POST(request: Request) {
         starRating: true,
         amenities: true,
         coverImage: true,
+        images: true,
         active: true,
         createdAt: true,
       },

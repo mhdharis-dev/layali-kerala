@@ -19,7 +19,10 @@ import {
   CheckCircle,
   MapPin,
   Save,
+  Sparkles,
 } from "lucide-react";
+import MultiImageUploader from "@/components/common/MultiImageUploader";
+import { parseImagesList } from "@/lib/imageGallery";
 
 interface RoomItem {
   id: string;
@@ -31,6 +34,7 @@ interface RoomItem {
   description: string;
   amenities: string | null;
   imageUrl: string | null;
+  images?: string | null;
   availableRooms: number;
   active: boolean;
 }
@@ -47,6 +51,7 @@ interface HotelProfile {
   starRating: number;
   amenities: string | null;
   coverImage: string | null;
+  images?: string | null;
   active: boolean;
   rooms: RoomItem[];
 }
@@ -64,6 +69,8 @@ export default function HotelPortalClient({
   const [roomModalOpen, setRoomModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<RoomItem | null>(null);
   const [savingRoom, setSavingRoom] = useState(false);
+  const [generatingHotelAi, setGeneratingHotelAi] = useState(false);
+  const [generatingRoomAi, setGeneratingRoomAi] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [roomError, setRoomError] = useState("");
 
@@ -77,6 +84,7 @@ export default function HotelPortalClient({
     description: hotel.description,
     amenities: hotel.amenities || "",
     coverImage: hotel.coverImage || "/assets/img/2.jpg",
+    images: parseImagesList(hotel.images, hotel.coverImage),
   });
 
   const [roomForm, setRoomForm] = useState({
@@ -89,6 +97,7 @@ export default function HotelPortalClient({
     description: "",
     amenities: "Air Conditioning\nFree Wi-Fi\nComplimentary Breakfast\nPrivate Balcony",
     imageUrl: "/assets/img/2.jpg",
+    images: [] as string[],
     active: true,
   });
 
@@ -118,6 +127,7 @@ export default function HotelPortalClient({
       description: "",
       amenities: "Air Conditioning\nFree Wi-Fi\nComplimentary Breakfast\nPrivate Balcony",
       imageUrl: "/assets/img/2.jpg",
+      images: [],
       active: true,
     });
     setRoomModalOpen(true);
@@ -136,9 +146,73 @@ export default function HotelPortalClient({
       description: room.description,
       amenities: room.amenities || "",
       imageUrl: room.imageUrl || "/assets/img/2.jpg",
+      images: parseImagesList(room.images, room.imageUrl),
       active: room.active,
     });
     setRoomModalOpen(true);
+  };
+
+  const handleGenerateHotelAi = async () => {
+    setGeneratingHotelAi(true);
+    try {
+      const res = await fetch("/api/ai/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "hotel",
+          name: hotel.name,
+          location: hotel.location,
+          starRating: hotel.starRating,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.data) {
+        setProfileData((prev) => ({
+          ...prev,
+          description: json.data.description || prev.description,
+          amenities: json.data.amenities || prev.amenities,
+        }));
+      }
+    } finally {
+      setGeneratingHotelAi(false);
+    }
+  };
+
+  const handleGenerateRoomAi = async () => {
+    if (!roomForm.name.trim()) {
+      setRoomError("Please enter a Room Name first.");
+      return;
+    }
+    setGeneratingRoomAi(true);
+    setRoomError("");
+    try {
+      const res = await fetch("/api/ai/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "room",
+          name: roomForm.name,
+          roomType: roomForm.roomType,
+          bedType: roomForm.bedType,
+          maxGuests: roomForm.maxGuests,
+          hotelName: hotel.name,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.data) {
+        setRoomForm((prev) => ({
+          ...prev,
+          description: json.data.description || prev.description,
+          amenities: json.data.amenities || prev.amenities,
+        }));
+      } else {
+        setRoomError(json.error || "Failed to generate room copy with AI.");
+      }
+    } catch {
+      setRoomError("Network error while generating AI content.");
+    } finally {
+      setGeneratingRoomAi(false);
+    }
   };
 
   const handleUpload = async (
@@ -395,35 +469,37 @@ export default function HotelPortalClient({
               </div>
             </div>
 
-            <div>
-              <label className="block font-semibold text-[#1E293B] mb-1">
-                Cover Image
-              </label>
-              <div className="flex gap-2 items-center">
-                <label className="cursor-pointer inline-flex items-center gap-1.5 bg-[#232c57] text-white font-semibold px-3 py-2 rounded-lg shrink-0">
-                  <Upload className="w-3.5 h-3.5 text-[#F79837]" /> Upload Image
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    onChange={(e) => handleUpload(e, "hotel")}
-                    className="hidden"
-                  />
-                </label>
-                <input
-                  type="text"
-                  value={profileData.coverImage}
-                  onChange={(e) =>
-                    setProfileData({ ...profileData, coverImage: e.target.value })
-                  }
-                  className="flex-1 p-2.5 border border-gray-200 rounded-lg"
-                />
-              </div>
-            </div>
+            <MultiImageUploader
+              label="Property Photos (Multiple Images)"
+              images={profileData.images}
+              onChange={(nextImages) =>
+                setProfileData((prev) => ({
+                  ...prev,
+                  images: nextImages,
+                  coverImage: nextImages[0] || prev.coverImage,
+                }))
+              }
+            />
 
             <div>
-              <label className="block font-semibold text-[#1E293B] mb-1">
-                Hotel Description
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block font-semibold text-[#1E293B]">
+                  Hotel Description
+                </label>
+                <button
+                  type="button"
+                  onClick={handleGenerateHotelAi}
+                  disabled={generatingHotelAi}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F3F6FD] hover:bg-[#e5ecfb] text-[#232c57] text-[11px] font-semibold border border-[#232c57]/15 transition disabled:opacity-50"
+                >
+                  {generatingHotelAi ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3 h-3 text-[#F79837]" />
+                  )}
+                  {generatingHotelAi ? "Writing..." : "AI Write (Booking.com Style)"}
+                </button>
+              </div>
               <textarea
                 rows={3}
                 value={profileData.description}
@@ -702,46 +778,37 @@ export default function HotelPortalClient({
                 </div>
               </div>
 
-              <div>
-                <label className="block font-semibold text-[#1E293B] mb-1">
-                  Room Image
-                </label>
-                <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-                  <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 bg-[#232c57] text-white font-semibold px-3 py-2 rounded-lg shrink-0">
-                    {uploadingImage ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        Uploading...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="w-3.5 h-3.5 text-[#F79837]" />
-                        Upload Photo
-                      </>
-                    )}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      onChange={(e) => handleUpload(e, "room")}
-                      disabled={uploadingImage}
-                      className="hidden"
-                    />
-                  </label>
-                  <input
-                    type="text"
-                    value={roomForm.imageUrl}
-                    onChange={(e) =>
-                      setRoomForm({ ...roomForm, imageUrl: e.target.value })
-                    }
-                    className="flex-1 p-2.5 border border-gray-200 rounded-lg"
-                  />
-                </div>
-              </div>
+              <MultiImageUploader
+                label="Room Photos (Multiple Images)"
+                images={roomForm.images}
+                onChange={(nextImages) =>
+                  setRoomForm((prev) => ({
+                    ...prev,
+                    images: nextImages,
+                    imageUrl: nextImages[0] || prev.imageUrl,
+                  }))
+                }
+              />
 
               <div>
-                <label className="block font-semibold text-[#1E293B] mb-1">
-                  Room Description *
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-semibold text-[#1E293B]">
+                    Room Description *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleGenerateRoomAi}
+                    disabled={generatingRoomAi}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F3F6FD] hover:bg-[#e5ecfb] text-[#232c57] text-[11px] font-semibold border border-[#232c57]/15 transition disabled:opacity-50"
+                  >
+                    {generatingRoomAi ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3 h-3 text-[#F79837]" />
+                    )}
+                    {generatingRoomAi ? "Writing..." : "AI Write (Booking.com Style)"}
+                  </button>
+                </div>
                 <textarea
                   rows={3}
                   required

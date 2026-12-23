@@ -27,6 +27,20 @@ export async function PUT(
     }
 
     const body = await request.json();
+    let serializedImages: string | null | undefined = undefined;
+    let resolvedImageUrl = body.imageUrl;
+    if (body.images !== undefined) {
+      const list = Array.isArray(body.images)
+        ? body.images.map((u: unknown) => String(u).trim()).filter(Boolean)
+        : typeof body.images === "string" && body.images.trim().startsWith("[")
+        ? JSON.parse(body.images)
+        : [];
+      serializedImages = list.length > 0 ? JSON.stringify(list) : null;
+      if (!resolvedImageUrl && list[0]) {
+        resolvedImageUrl = list[0];
+      }
+    }
+
     const updated = await prisma.hotelRoom.update({
       where: { id },
       data: {
@@ -42,7 +56,8 @@ export async function PUT(
         description:
           body.description !== undefined ? body.description.trim() : undefined,
         amenities: body.amenities,
-        imageUrl: body.imageUrl,
+        imageUrl: resolvedImageUrl,
+        images: serializedImages,
         availableRooms:
           body.availableRooms !== undefined
             ? Number(body.availableRooms)

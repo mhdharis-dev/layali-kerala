@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
-import { getSessionAdmin } from "@/lib/auth";
+import { getSessionAdmin, getSessionHotel } from "@/lib/auth";
 
 export async function POST(request: Request) {
   try {
-    const admin = await getSessionAdmin();
-    if (!admin) {
+    const [admin, hotel] = await Promise.all([
+      getSessionAdmin(),
+      getSessionHotel(),
+    ]);
+    if (!admin && !hotel) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -59,15 +62,46 @@ Return ONLY valid JSON:
         );
       }
 
-      prompt = `Write warm, inviting hospitality copy for a partner property on Layali Kerala.
+      prompt = `Write polished, Booking.com-style hospitality copy for a partner resort/hotel on Layali Kerala.
 Property Name: ${name}
 Location: ${location}
 Star Rating: ${starRating} Star
 
+Style guide (like Booking.com):
+- Warm, clear, trustworthy tone highlighting the setting, guest comfort, family/couple appeal, dining, and nearby Kerala attractions.
+- 3-4 well-crafted sentences in "description".
+- 6-8 popular Booking.com-style property amenities in "amenities" (newline-separated, e.g. Free Wi-Fi, Halal Dining, Swimming Pool, 24-Hour Front Desk, Family Rooms, Airport Shuttle, Free Parking, Garden / View).
+
 Return ONLY valid JSON:
 {
-  "description": "2-3 compelling sentences highlighting the property ambiance, location, and guest experience.",
-  "amenities": "5-6 newline-separated amenities suitable for Kerala hospitality (e.g., Free Wi-Fi, Halal Dining, Swimming Pool, etc.)"
+  "description": "Booking.com-style property overview...",
+  "amenities": "6-8 newline-separated property amenities"
+}`;
+    } else if (type === "room") {
+      const name = String(body.name || "").trim();
+      const roomType = String(body.roomType || "Deluxe").trim();
+      const bedType = String(body.bedType || "King Bed").trim();
+      const maxGuests = Number(body.maxGuests) || 2;
+      const hotelName = String(body.hotelName || "the resort").trim();
+
+      if (!name) {
+        return NextResponse.json(
+          { error: "Please enter the room name first." },
+          { status: 400 }
+        );
+      }
+
+      prompt = `Write crisp, Booking.com-style room listing copy for a hotel room.
+Room Name: ${name}
+Room Category: ${roomType}
+Bed Type: ${bedType}
+Max Guests: ${maxGuests}
+Property: ${hotelName}
+
+Return ONLY valid JSON:
+{
+  "description": "2-3 inviting sentences describing the room space, view, comfort, and suitability for guests (Booking.com style).",
+  "amenities": "5-6 newline-separated room amenities (e.g., Air Conditioning, Private Balcony, Free Wi-Fi, Flat-Screen TV, Tea/Coffee Maker, Complimentary Breakfast)"
 }`;
     } else if (type === "destination") {
       const name = String(body.name || "").trim();

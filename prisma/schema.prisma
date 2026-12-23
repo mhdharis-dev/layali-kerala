@@ -171,6 +171,7 @@ model Hotel {
   starRating  Int         @default(4)
   amenities   String?
   coverImage  String?
+  images      String?     // JSON array of image URLs
   active      Boolean     @default(true)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
@@ -191,6 +192,7 @@ model HotelRoom {
   description    String
   amenities      String?
   imageUrl       String?
+  images         String?  // JSON array of image URLs
   availableRooms Int      @default(1)
   active         Boolean  @default(true)
   createdAt      DateTime @default(now())

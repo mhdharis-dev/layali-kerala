@@ -23,6 +23,7 @@ export async function GET(
         starRating: true,
         amenities: true,
         coverImage: true,
+        images: true,
         active: true,
         createdAt: true,
         rooms: {
@@ -71,6 +72,17 @@ export async function PUT(
     if (body.starRating !== undefined) updateData.starRating = Number(body.starRating) || 4;
     if (body.amenities !== undefined) updateData.amenities = body.amenities || null;
     if (body.coverImage !== undefined) updateData.coverImage = body.coverImage || null;
+    if (body.images !== undefined) {
+      const list = Array.isArray(body.images)
+        ? body.images.map((u: unknown) => String(u).trim()).filter(Boolean)
+        : typeof body.images === "string" && body.images.trim().startsWith("[")
+        ? JSON.parse(body.images)
+        : [];
+      updateData.images = list.length > 0 ? JSON.stringify(list) : null;
+      if (!body.coverImage && list[0]) {
+        updateData.coverImage = list[0];
+      }
+    }
 
     // Only admin can change email, active status, or password
     if (admin) {
@@ -96,6 +108,7 @@ export async function PUT(
         starRating: true,
         amenities: true,
         coverImage: true,
+        images: true,
         active: true,
         createdAt: true,
       },

@@ -61,6 +61,7 @@ export async function POST(request: Request) {
       description,
       amenities,
       imageUrl,
+      images,
       availableRooms,
       active,
     } = body;
@@ -72,6 +73,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const normalizedImages = Array.isArray(images)
+      ? images.map((u: unknown) => String(u).trim()).filter(Boolean)
+      : typeof images === "string" && images.trim().startsWith("[")
+      ? JSON.parse(images)
+      : [];
+    const primaryImage =
+      imageUrl || normalizedImages[0] || "/assets/img/2.jpg";
+
     const room = await prisma.hotelRoom.create({
       data: {
         hotelId: targetHotelId,
@@ -82,7 +91,8 @@ export async function POST(request: Request) {
         bedType: bedType?.trim() || "King Bed",
         description: description.trim(),
         amenities: amenities || null,
-        imageUrl: imageUrl || "/assets/img/2.jpg",
+        imageUrl: primaryImage,
+        images: normalizedImages.length > 0 ? JSON.stringify(normalizedImages) : null,
         availableRooms: Number(availableRooms) || 1,
         active: active !== undefined ? Boolean(active) : true,
       },
