@@ -69,9 +69,9 @@ export default function AdminLayout({ children }: AdminSidebarProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F6FD] flex">
+    <div className="h-screen overflow-hidden bg-[#F3F6FD] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex flex-col w-64 bg-[#232c57] text-white shrink-0 shadow-xl border-r border-[#181f3d]">
+      <aside className="hidden lg:flex flex-col w-64 h-screen sticky top-0 bg-[#232c57] text-white shrink-0 shadow-xl border-r border-[#181f3d]">
         {/* Brand */}
         <div className="p-6 border-b border-[#181f3d] flex items-center justify-between">
           <Link href="/admin" className="flex items-center gap-2">
@@ -134,7 +134,7 @@ export default function AdminLayout({ children }: AdminSidebarProps) {
               </div>
               <div className="text-xs">
                 <p className="font-semibold text-white">Layali Admin</p>
-                <p className="text-[10px] text-gray-400">admin@layalikerala.com</p>
+                <p className="text-[10px] text-gray-400">Administration</p>
               </div>
             </div>
             <button
@@ -150,9 +150,9 @@ export default function AdminLayout({ children }: AdminSidebarProps) {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Top Header */}
-        <header className="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+        <header className="bg-white border-b border-gray-200 h-16 shrink-0 flex items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
