@@ -31,8 +31,7 @@ function LoginForm() {
 
       const data = await res.json();
       if (res.ok) {
-        router.push(from);
-        router.refresh();
+        window.location.assign(from);
       } else {
         setError(data.error || "Invalid email or password.");
       }
