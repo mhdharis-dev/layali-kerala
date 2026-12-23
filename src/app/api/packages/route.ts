@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionAdmin } from "@/lib/auth";
+import { revalidatePublicPages } from "@/lib/revalidate";
 
 // Public: Get packages (filtered or all)
 export async function GET(request: Request) {
@@ -130,6 +131,7 @@ export async function POST(request: Request) {
       },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, package: newPackage }, { status: 201 });
   } catch (error: any) {
     console.error("Create package error:", error);

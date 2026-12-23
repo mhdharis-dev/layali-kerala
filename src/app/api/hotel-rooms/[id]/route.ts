@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionAdmin, getSessionHotel } from "@/lib/auth";
+import { revalidatePublicPages } from "@/lib/revalidate";
 
 export async function PUT(
   request: Request,
@@ -66,6 +67,7 @@ export async function PUT(
       },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, room: updated });
   } catch (error: any) {
     return NextResponse.json(
@@ -100,6 +102,7 @@ export async function DELETE(
     }
 
     await prisma.hotelRoom.delete({ where: { id } });
+    revalidatePublicPages();
     return NextResponse.json({ success: true, message: "Room deleted" });
   } catch (error) {
     return NextResponse.json(

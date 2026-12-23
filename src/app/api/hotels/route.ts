@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionAdmin } from "@/lib/auth";
+import { revalidatePublicPages } from "@/lib/revalidate";
 import bcrypt from "bcryptjs";
 
 export async function GET(request: Request) {
@@ -146,6 +147,7 @@ export async function POST(request: Request) {
       },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, hotel }, { status: 201 });
   } catch (error: any) {
     console.error("Create hotel error:", error);

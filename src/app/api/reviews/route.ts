@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionAdmin } from "@/lib/auth";
+import { revalidatePublicPages } from "@/lib/revalidate";
 import { CustomerReview, parseReviewsJson } from "@/lib/reviews";
 
 const REVIEWS_KEY = "customer_reviews";
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
       create: { key: REVIEWS_KEY, value: JSON.stringify(updated) },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, review: newReview, reviews: updated }, { status: 201 });
   } catch {
     return NextResponse.json(
@@ -96,6 +98,7 @@ export async function DELETE(request: Request) {
       create: { key: REVIEWS_KEY, value: JSON.stringify(updated) },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, reviews: updated });
   } catch {
     return NextResponse.json(

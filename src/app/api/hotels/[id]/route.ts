@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionAdmin, getSessionHotel } from "@/lib/auth";
+import { revalidatePublicPages } from "@/lib/revalidate";
 import bcrypt from "bcryptjs";
 
 export async function GET(
@@ -114,6 +115,7 @@ export async function PUT(
       },
     });
 
+    revalidatePublicPages();
     return NextResponse.json({ success: true, hotel: updated });
   } catch (error: any) {
     return NextResponse.json(
