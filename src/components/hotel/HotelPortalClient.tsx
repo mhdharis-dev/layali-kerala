@@ -92,10 +92,17 @@ export default function HotelPortalClient({
     active: true,
   });
 
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
   const handleLogout = async () => {
-    await fetch("/api/hotel-auth/logout", { method: "POST" });
-    router.push("/hotel/login");
-    router.refresh();
+    setLoggingOut(true);
+    try {
+      await fetch("/api/hotel-auth/logout", { method: "POST" });
+      window.location.assign("/hotel/login");
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const openCreateRoom = () => {
@@ -289,7 +296,7 @@ export default function HotelPortalClient({
               View Public Page
             </Link>
             <button
-              onClick={handleLogout}
+              onClick={() => setConfirmLogoutOpen(true)}
               className="text-xs font-semibold text-red-300 hover:text-red-200 flex items-center gap-1 px-2 py-1.5"
             >
               <LogOut className="w-3.5 h-3.5" /> Logout
@@ -790,6 +797,45 @@ export default function HotelPortalClient({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Logout Confirmation Modal */}
+      {confirmLogoutOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-gray-100 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-red-50 text-red-600 shrink-0">
+                <LogOut className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-heading text-lg font-bold text-[#232c57]">
+                  Confirm Logout
+                </h3>
+                <p className="text-xs text-[#818090] mt-1 leading-relaxed">
+                  Are you sure you want to log out of the Partner Hotel Portal?
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmLogoutOpen(false)}
+                disabled={loggingOut}
+                className="btn-theme-outline text-xs py-2 px-4"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="bg-red-600 hover:bg-red-700 text-white font-semibold text-xs py-2 px-4 rounded-lg transition"
+              >
+                {loggingOut ? "Logging out..." : "Yes, Log Out"}
+              </button>
+            </div>
           </div>
         </div>
       )}

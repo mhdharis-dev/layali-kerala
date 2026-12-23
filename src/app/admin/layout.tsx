@@ -31,6 +31,7 @@ export default function AdminLayout({ children }: AdminSidebarProps) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
   // If on login page, don't show admin chrome
   if (pathname === "/admin/login") {
@@ -137,7 +138,7 @@ export default function AdminLayout({ children }: AdminSidebarProps) {
               </div>
             </div>
             <button
-              onClick={handleLogout}
+              onClick={() => setConfirmLogoutOpen(true)}
               disabled={loggingOut}
               className="p-1.5 text-gray-400 hover:text-red-400 transition rounded-lg hover:bg-white/5"
               title="Logout"
@@ -174,7 +175,7 @@ export default function AdminLayout({ children }: AdminSidebarProps) {
               Visit Website
             </Link>
             <button
-              onClick={handleLogout}
+              onClick={() => setConfirmLogoutOpen(true)}
               className="text-xs font-semibold text-red-600 hover:text-red-700 flex items-center gap-1"
             >
               <LogOut className="w-3.5 h-3.5" /> Logout
@@ -210,6 +211,45 @@ export default function AdminLayout({ children }: AdminSidebarProps) {
           {children}
         </main>
       </div>
+
+      {/* Logout Confirmation Modal */}
+      {confirmLogoutOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-gray-100 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-red-50 text-red-600 shrink-0">
+                <LogOut className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-heading text-lg font-bold text-[#232c57]">
+                  Confirm Logout
+                </h3>
+                <p className="text-xs text-[#818090] mt-1 leading-relaxed">
+                  Are you sure you want to log out of the Admin Control Panel?
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmLogoutOpen(false)}
+                disabled={loggingOut}
+                className="btn-theme-outline text-xs py-2 px-4"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="bg-red-600 hover:bg-red-700 text-white font-semibold text-xs py-2 px-4 rounded-lg transition"
+              >
+                {loggingOut ? "Logging out..." : "Yes, Log Out"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
