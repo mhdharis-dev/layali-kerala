@@ -6,8 +6,6 @@ export const revalidate = 0;
 
 export default async function AdminDashboardPage() {
   const [
-    totalEnquiries,
-    newEnquiries,
     totalPackages,
     totalDestinations,
     totalMessages,
@@ -15,8 +13,6 @@ export default async function AdminDashboardPage() {
     recentEnquiriesData,
     recentMessagesData,
   ] = await Promise.all([
-    prisma.enquiry.count(),
-    prisma.enquiry.count({ where: { status: "New" } }),
     prisma.package.count(),
     prisma.destination.count(),
     prisma.contactMessage.count(),
@@ -31,6 +27,8 @@ export default async function AdminDashboardPage() {
     }),
   ]);
 
+  const totalEnquiries = allEnquiries.length;
+  let newEnquiries = 0;
   const statusCounts: Record<string, number> = {
     New: 0,
     Contacted: 0,
@@ -40,6 +38,7 @@ export default async function AdminDashboardPage() {
   };
 
   allEnquiries.forEach((e) => {
+    if (e.status === "New") newEnquiries++;
     if (statusCounts[e.status] !== undefined) {
       statusCounts[e.status]++;
     }
