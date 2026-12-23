@@ -8,11 +8,15 @@ import { MapPin, Phone, Mail, Clock, MessageCircle, Globe, Shield } from "lucide
 export const revalidate = 0;
 
 export default async function ContactPage() {
-  const settingsRecords = await prisma.websiteSetting.findMany();
   const settings: Record<string, string> = {};
-  settingsRecords.forEach((item) => {
-    settings[item.key] = item.value;
-  });
+  try {
+    const settingsRecords = await prisma.websiteSetting.findMany();
+    settingsRecords.forEach((item) => {
+      settings[item.key] = item.value;
+    });
+  } catch (err) {
+    console.error("ContactPage DB error:", err);
+  }
 
   const phone = settings.phone || "+91 9605 695 729";
   const whatsappHref = getWhatsAppUrl(

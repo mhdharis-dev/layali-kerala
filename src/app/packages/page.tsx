@@ -6,18 +6,27 @@ import PackagesCatalog from "@/components/packages/PackagesCatalog";
 export const revalidate = 0;
 
 export default async function PackagesPage() {
-  const [packages, destinations, waSetting] = await Promise.all([
-    prisma.package.findMany({
-      where: { active: true },
-      orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-    }),
-    prisma.destination.findMany({
-      select: { name: true },
-    }),
-    prisma.websiteSetting.findUnique({
-      where: { key: "whatsapp_number" },
-    }),
-  ]);
+  let packages: Awaited<ReturnType<typeof prisma.package.findMany>> = [];
+  let destinations: { name: string }[] = [];
+  let waSetting: { value: string } | null = null;
+
+  try {
+    [packages, destinations, waSetting] = await Promise.all([
+      prisma.package.findMany({
+        where: { active: true },
+        orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+      }),
+      prisma.destination.findMany({
+        select: { name: true },
+      }),
+      prisma.websiteSetting.findUnique({
+        where: { key: "whatsapp_number" },
+        select: { value: true },
+      }),
+    ]);
+  } catch (err) {
+    console.error("PackagesPage DB error:", err);
+  }
 
   const allDestinations = destinations.map((d) => d.name);
 

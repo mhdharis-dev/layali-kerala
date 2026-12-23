@@ -7,16 +7,33 @@ import { MapPin, Star, BedDouble, ArrowRight, CheckCircle2 } from "lucide-react"
 export const revalidate = 0;
 
 export default async function HotelsPage() {
-  const hotels = await prisma.hotel.findMany({
-    where: { active: true },
-    orderBy: [{ starRating: "desc" }, { createdAt: "desc" }],
-    include: {
-      rooms: {
-        where: { active: true },
-        orderBy: { pricePerNight: "asc" },
+  let hotels: Awaited<
+    ReturnType<
+      typeof prisma.hotel.findMany<{
+        include: {
+          rooms: {
+            where: { active: true };
+            orderBy: { pricePerNight: "asc" };
+          };
+        };
+      }>
+    >
+  > = [];
+
+  try {
+    hotels = await prisma.hotel.findMany({
+      where: { active: true },
+      orderBy: [{ starRating: "desc" }, { createdAt: "desc" }],
+      include: {
+        rooms: {
+          where: { active: true },
+          orderBy: { pricePerNight: "asc" },
+        },
       },
-    },
-  });
+    });
+  } catch (err) {
+    console.error("HotelsPage DB error:", err);
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F3F6FD]">

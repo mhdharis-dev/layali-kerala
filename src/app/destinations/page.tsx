@@ -7,15 +7,32 @@ import { MapPin, Calendar, Compass, ArrowRight, CheckCircle2 } from "lucide-reac
 export const revalidate = 0;
 
 export default async function DestinationsPage() {
-  const destinations = await prisma.destination.findMany({
-    orderBy: [{ featured: "desc" }, { name: "asc" }],
-    include: {
-      packages: {
-        where: { active: true },
-        select: { id: true, title: true, slug: true, price: true, durationDays: true },
+  let destinations: Awaited<
+    ReturnType<
+      typeof prisma.destination.findMany<{
+        include: {
+          packages: {
+            where: { active: true };
+            select: { id: true; title: true; slug: true; price: true; durationDays: true };
+          };
+        };
+      }>
+    >
+  > = [];
+
+  try {
+    destinations = await prisma.destination.findMany({
+      orderBy: [{ featured: "desc" }, { name: "asc" }],
+      include: {
+        packages: {
+          where: { active: true },
+          select: { id: true, title: true, slug: true, price: true, durationDays: true },
+        },
       },
-    },
-  });
+    });
+  } catch (err) {
+    console.error("DestinationsPage DB error:", err);
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F3F6FD]">
