@@ -20,7 +20,7 @@ import {
   Plane,
 } from "lucide-react";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function AboutPage() {
   const settings: Record<string, string> = {};

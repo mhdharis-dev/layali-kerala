@@ -5,7 +5,7 @@ import { getWhatsAppUrl } from "@/lib/whatsapp";
 import ContactFormClient from "@/components/contact/ContactFormClient";
 import { MapPin, Phone, Mail, Clock, MessageCircle, Globe, Shield } from "lucide-react";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function ContactPage() {
   const settings: Record<string, string> = {};

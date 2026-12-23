@@ -199,8 +199,6 @@ export default function Footer() {
           <div className="flex items-center gap-6">
             <Link href="/about" className="hover:text-white transition">Privacy & Ethics</Link>
             <Link href="/contact" className="hover:text-white transition">Support</Link>
-            <Link href="/hotel/login" className="hover:text-white text-gray-400 transition">Hotel Partner Login</Link>
-            <Link href="/admin/login" className="hover:text-white text-gray-400 transition">Admin Login</Link>
           </div>
         </div>
       </div>

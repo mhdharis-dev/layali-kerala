@@ -16,7 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 interface Props {
   params: { slug: string };

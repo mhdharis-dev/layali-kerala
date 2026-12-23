@@ -96,18 +96,6 @@ export default function Navbar() {
               >
                 <Youtube className="w-3.5 h-3.5" />
               </a>
-              <Link
-                href="/hotel/login"
-                className="ml-2 text-gray-400 hover:text-white text-[11px] underline underline-offset-2"
-              >
-                {t.hotelPortal}
-              </Link>
-              <Link
-                href="/admin/login"
-                className="ml-2 text-gray-400 hover:text-white text-[11px] underline underline-offset-2"
-              >
-                {t.staffPortal}
-              </Link>
               <button
                 type="button"
                 data-no-translate

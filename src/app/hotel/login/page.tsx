@@ -90,7 +90,7 @@ function HotelLoginForm() {
             <input
               type="email"
               required
-              placeholder="munnar@layalikerala.com"
+              placeholder="Enter hotel email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57] text-[#1E293B]"
@@ -124,21 +124,6 @@ function HotelLoginForm() {
               )}
             </button>
           </div>
-        </div>
-
-        <div className="bg-[#F3F6FD] p-3 rounded-lg text-xs text-[#1E293B]">
-          <span className="font-semibold block text-[#232c57] mb-0.5">
-            Sample Partner Account:
-          </span>
-          Email:{" "}
-          <code className="bg-white px-1 py-0.5 rounded text-[#232c57]">
-            munnar@layalikerala.com
-          </code>
-          <br />
-          Password:{" "}
-          <code className="bg-white px-1 py-0.5 rounded text-[#232c57]">
-            hotel123
-          </code>
         </div>
 
         <button

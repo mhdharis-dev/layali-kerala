@@ -3,7 +3,7 @@ import Image from "next/image";
 import { prisma } from "@/lib/prisma";
 import PackagesCatalog from "@/components/packages/PackagesCatalog";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function PackagesPage() {
   let packages: Awaited<ReturnType<typeof prisma.package.findMany>> = [];

@@ -11,8 +11,8 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const from = searchParams.get("from") || "/admin";
 
-  const [email, setEmail] = useState("admin@layalikerala.com");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -81,7 +81,7 @@ function LoginForm() {
             <input
               type="email"
               required
-              placeholder="admin@layalikerala.com"
+              placeholder="Enter admin email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-[#232c57] text-[#1E293B]"
@@ -112,16 +112,6 @@ function LoginForm() {
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-        </div>
-
-        {/* Hint Box */}
-        <div className="bg-[#F3F6FD] p-3 rounded-lg text-xs text-[#1E293B]">
-          <span className="font-semibold block text-[#232c57] mb-0.5">
-            Default Credentials:
-          </span>
-          Email: <code className="bg-white px-1 py-0.5 rounded text-[#232c57]">admin@layalikerala.com</code>
-          <br />
-          Password: <code className="bg-white px-1 py-0.5 rounded text-[#232c57]">admin123</code>
         </div>
 
         {/* Submit */}

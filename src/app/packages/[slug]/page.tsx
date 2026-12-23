@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import PackageDetailClient from "@/components/packages/PackageDetailClient";
 import { ArrowLeft, MapPin, Clock, Star, Share2 } from "lucide-react";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 interface Props {
   params: { slug: string };

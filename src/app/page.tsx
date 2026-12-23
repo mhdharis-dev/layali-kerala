@@ -23,7 +23,7 @@ import {
     Sparkles,
 } from "lucide-react";
 
-export const revalidate = 0; // Fresh dynamic data
+export const revalidate = 60; // Cache for 60s for fast page switching
 
 export default async function HomePage() {
     let banners: Awaited<ReturnType<typeof prisma.banner.findMany>> = [];

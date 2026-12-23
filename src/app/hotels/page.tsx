@@ -4,7 +4,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { MapPin, Star, BedDouble, ArrowRight, CheckCircle2 } from "lucide-react";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 export default async function HotelsPage() {
   let hotels: Awaited<
