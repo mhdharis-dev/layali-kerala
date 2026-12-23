@@ -4,6 +4,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import FloatingWidgets from "@/components/layout/FloatingWidgets";
 import { LanguageProvider } from "@/components/layout/LanguageContext";
+import { Analytics } from "@vercel/analytics/next";
 
 function getSafeMetadataBase(): URL {
   const raw = (process.env.NEXT_PUBLIC_APP_URL || "https://layalikerala.com").trim();
@@ -80,6 +81,7 @@ export default function RootLayout({
           <FloatingWidgets />
           <Footer />
         </LanguageProvider>
+        <Analytics />
       </body>
     </html>
   );
