@@ -23,11 +23,15 @@ import {
 export const revalidate = 0;
 
 export default async function AboutPage() {
-  const settingsRecords = await prisma.websiteSetting.findMany();
   const settings: Record<string, string> = {};
-  settingsRecords.forEach((item) => {
-    settings[item.key] = item.value;
-  });
+  try {
+    const settingsRecords = await prisma.websiteSetting.findMany();
+    settingsRecords.forEach((item) => {
+      settings[item.key] = item.value;
+    });
+  } catch (err) {
+    console.error("AboutPage DB error:", err);
+  }
 
   return (
     <div className="flex flex-col min-h-screen">
